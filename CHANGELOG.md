@@ -5,17 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Changed
-
-- The license is MIT. It was previously declared as "MIT OR Apache-2.0" in
-  `Cargo.toml` without a license file.
-
-### Added
-
-- CI (formatting, clippy, tests, minimum Rust version, RustSec audit,
-  shellcheck) and a release workflow that publishes the .deb packages for
-  version tags.
-
 ## [0.8.5] - 2026-12-04
 
 ### Added
@@ -26,6 +15,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and a fix: read-only file system (missing `ReadWritePaths=`), missing
   permission (`chown`), full disk or quota, blocked paths outside the share.
 - `safedav check-config` also tests whether the share is writable.
+- Prebuilt packages for each version are published as GitHub releases, with
+  a `SHA256SUMS` file.
+
+### Changed
+
+- The license is MIT (LICENSE file added). It was previously declared as
+  "MIT OR Apache-2.0" in `Cargo.toml` without a license file.
 
 ## [0.8.4] - 2026-12-04
 
@@ -63,3 +59,5 @@ First release.
   headers. `DELETE /` is refused.
 - .deb packages for Debian 13 and Ubuntu 26.04.
 
+[Unreleased]: https://github.com/sorrelfox/safedav/compare/v0.8.5...HEAD
+[0.8.5]: https://github.com/sorrelfox/safedav/releases/tag/v0.8.5
