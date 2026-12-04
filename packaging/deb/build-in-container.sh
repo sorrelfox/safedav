@@ -12,6 +12,8 @@ out=/out
 export CARGO_HOME=/cache/cargo
 export CARGO_TARGET_DIR=/cache/target-$dist
 
+# /etc/os-release is provided by the build container.
+# shellcheck source=/dev/null
 . /etc/os-release
 codename=${VERSION_CODENAME:-unstable}
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$src/Cargo.toml" | head -n1)

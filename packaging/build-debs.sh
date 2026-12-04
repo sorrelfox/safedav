@@ -9,6 +9,10 @@ cd "$(dirname "$0")/.."
 
 ENGINE=${ENGINE:-podman}
 MAINTAINER=${MAINTAINER:-"$(git config user.name) <$(git config user.email)>"}
+if ! [[ "$MAINTAINER" =~ ^[^\<]*[^[:space:]\<][^\<]*\ \<[^\>]+@[^\>]+\>$ ]]; then
+    echo "error: maintainer '$MAINTAINER' is not 'Name <email>'; set MAINTAINER or git config user.name/user.email" >&2
+    exit 1
+fi
 
 declare -A BASES=(
     [deb13]=docker.io/library/debian:trixie

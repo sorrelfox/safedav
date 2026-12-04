@@ -1,5 +1,9 @@
 # safedav
 
+[![CI](https://github.com/sorrelfox/safedav/actions/workflows/ci.yml/badge.svg)](https://github.com/sorrelfox/safedav/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)
+
 A small, hardened WebDAV server for Linux (Debian 13, Ubuntu 26.04), written in Rust.
 
 * Serves exactly **one directory**. Every authenticated account has full access
@@ -78,6 +82,10 @@ config without a `[tls]` section is rejected, so plain HTTP is never the result
 of an omission.
 
 ## Debian / Ubuntu packages
+
+Ready-made packages for Debian 13 and Ubuntu 26.04 (amd64) are attached to each
+[GitHub release](https://github.com/sorrelfox/safedav/releases), together with
+a `SHA256SUMS` file. To build them yourself:
 
 ```sh
 ./packaging/build-debs.sh          # needs podman (or ENGINE=docker)
@@ -268,3 +276,12 @@ src/server.rs     connection limits, timeouts, body limits, security headers
 src/sandbox.rs    Landlock self-restriction
 packaging/        systemd unit, example config, install script, .deb build (deb/)
 ```
+
+## Security
+
+Please report vulnerabilities privately, as described in
+[SECURITY.md](SECURITY.md), not as public issues.
+
+## License
+
+[MIT](LICENSE)

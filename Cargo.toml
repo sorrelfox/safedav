@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.88"
 description = "Hardened WebDAV server confined to a single directory"
 license = "MIT"
+repository = "https://github.com/sorrelfox/safedav"
+readme = "README.md"
+keywords = ["webdav", "server", "landlock", "sandbox", "security"]
+categories = ["network-programming", "web-programming::http-server", "filesystem"]
 
 [dependencies]
 argon2 = "0.6.0"

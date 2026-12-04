@@ -1,0 +1,100 @@
+name: Release
+
+# Pushing a tag such as v0.8.5 builds the .deb packages and publishes them as a
+# GitHub release. Running the workflow manually only builds the packages
+# (downloadable as workflow artifacts) without creating a release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Package (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [deb13, "ubuntu26.04"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check that the tag matches the version in Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/deb-cache/cargo/registry
+          key: deb-cargo-registry-${{ hashFiles('Cargo.lock') }}
+          restore-keys: deb-cargo-registry-
+
+      - name: Build package in a ${{ matrix.target }} container
+        env:
+          ENGINE: docker
+          MAINTAINER: ${{ vars.DEB_MAINTAINER || format('{0} <{0}@users.noreply.github.com>', github.repository_owner) }}
+        run: ./packaging/build-debs.sh "${{ matrix.target }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deb-${{ matrix.target }}
+          path: dist/*.deb
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: packages
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: deb-*
+          merge-multiple: true
+          path: dist
+
+      - name: Checksums and release notes
+        run: |
+          (cd dist && sha256sum -- *.deb > SHA256SUMS)
+          version=${GITHUB_REF_NAME#v}
+          # The section of CHANGELOG.md for this version.
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            /^## \[/ { found = 0 }
+            found' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "safedav $version" > notes.md
+          cat >> notes.md <<EOF
+
+          ### Packages
+
+          | System | File |
+          |---|---|
+          | Debian 13 (trixie) | \`safedav_${version}-1~deb13_amd64.deb\` |
+          | Ubuntu 26.04 | \`safedav_${version}-1~ubuntu26.04_amd64.deb\` |
+
+          Install with \`sudo apt install ./safedav_${version}-1~deb13_amd64.deb\`
+          (or the Ubuntu file), then follow the configuration steps in the README.
+          Verify downloads with \`sha256sum -c SHA256SUMS --ignore-missing\`.
+          EOF
+          cat notes.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*.deb dist/SHA256SUMS
+          --verify-tag
+          --title "safedav ${GITHUB_REF_NAME#v}"
+          --notes-file notes.md
