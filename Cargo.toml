@@ -4,7 +4,7 @@ version = "0.8.5"
 edition = "2024"
 rust-version = "1.88"
 description = "Hardened WebDAV server confined to a single directory"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [dependencies]
 argon2 = "0.6.0"

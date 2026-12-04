@@ -44,7 +44,7 @@ Upstream-Name: safedav
 
 Files: *
 Copyright: $(date +%Y) ${maint%% <*}
-License: MIT or Apache-2.0
+License: MIT
 
 Files: usr/bin/safedav (statically linked Rust crates)
 Copyright: the respective authors
