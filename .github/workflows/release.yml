@@ -67,6 +67,10 @@ jobs:
 
       - name: Checksums and release notes
         run: |
+          # GitHub replaces "~" in asset names with ".", so rename first and
+          # checksum the names that are actually published. (The package
+          # version inside stays e.g. 0.8.5-1~deb13; apt ignores file names.)
+          for f in dist/*.deb; do mv -- "$f" "${f//\~/.}"; done
           (cd dist && sha256sum -- *.deb > SHA256SUMS)
           version=${GITHUB_REF_NAME#v}
           # The section of CHANGELOG.md for this version.
@@ -81,10 +85,10 @@ jobs:
 
           | System | File |
           |---|---|
-          | Debian 13 (trixie) | \`safedav_${version}-1~deb13_amd64.deb\` |
-          | Ubuntu 26.04 | \`safedav_${version}-1~ubuntu26.04_amd64.deb\` |
+          | Debian 13 (trixie) | \`safedav_${version}-1.deb13_amd64.deb\` |
+          | Ubuntu 26.04 | \`safedav_${version}-1.ubuntu26.04_amd64.deb\` |
 
-          Install with \`sudo apt install ./safedav_${version}-1~deb13_amd64.deb\`
+          Install with \`sudo apt install ./safedav_${version}-1.deb13_amd64.deb\`
           (or the Ubuntu file), then follow the configuration steps in the README.
           Verify downloads with \`sha256sum -c SHA256SUMS --ignore-missing\`.
           EOF
