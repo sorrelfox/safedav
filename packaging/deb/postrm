@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null || true
+    fi
+fi
+
+if [ "$1" = "purge" ]; then
+    for p in /etc/safedav/config.toml /etc/safedav; do
+        if dpkg-statoverride --list "$p" >/dev/null 2>&1; then
+            dpkg-statoverride --remove "$p" || true
+        fi
+    done
+    # Only removed if empty: TLS keys you put there are never deleted.
+    rmdir /etc/safedav/tls 2>/dev/null || true
+    rmdir /etc/safedav 2>/dev/null || true
+    echo "safedav purged. Your files in /var/lib/safedav and the system user 'safedav' were kept."
+fi
+
+exit 0

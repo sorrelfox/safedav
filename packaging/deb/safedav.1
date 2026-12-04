@@ -1,0 +1,63 @@
+.TH SAFEDAV 1 "2026-12-04" "safedav 0.8.5" "User Commands"
+.SH NAME
+safedav \- hardened WebDAV server confined to a single directory
+.SH SYNOPSIS
+.B safedav serve
+.RB [ \-\-config
+.IR file ]
+.br
+.B safedav check\-config
+.RB [ \-\-config
+.IR file ]
+.br
+.B safedav hash\-password
+.SH DESCRIPTION
+.B safedav
+serves one directory over WebDAV with HTTPS and HTTP Basic authentication.
+Every configured account has full access inside that directory and no access
+outside it. Confinement is enforced by the kernel (openat2 RESOLVE_BENEATH and
+Landlock) and by the systemd unit
+.BR safedav.service .
+Failed logins lead to per-address bans and per-account locks.
+.SH COMMANDS
+.TP
+.B serve
+Run the server. Normally started by systemd:
+.BR "systemctl enable \-\-now safedav" .
+Refuses to run as root.
+.TP
+.B check\-config
+Validate the configuration file (syntax, unknown keys, permissions, accounts,
+password hashes) and exit.
+.TP
+.B hash\-password
+Read a password (twice, without echo, from the terminal, or the first line of
+standard input) and print an Argon2id hash for a
+.B [[user]]
+entry.
+.SH OPTIONS
+.TP
+.BI \-c ", " \-\-config " file"
+Configuration file. Default:
+.IR /etc/safedav/config.toml .
+.SH FILES
+.TP
+.I /etc/safedav/config.toml
+Settings and accounts. Must not be writable by group or others.
+.TP
+.I /etc/safedav/tls/
+TLS certificate chain and key, passed to the service by systemd.
+.TP
+.I /var/lib/safedav/files
+Default shared directory.
+.SH ENVIRONMENT
+.TP
+.B SAFEDAV_LOG
+Log filter, e.g.
+.B debug
+or
+.BR info,dav_server=warn .
+.SH SEE ALSO
+.BR systemctl (1),
+.BR journalctl (1),
+.I /usr/share/doc/safedav/README.md

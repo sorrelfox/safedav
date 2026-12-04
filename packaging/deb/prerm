@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ]; then
+    if [ -d /run/systemd/system ] && command -v deb-systemd-invoke >/dev/null; then
+        deb-systemd-invoke stop safedav.service || true
+    fi
+    if command -v deb-systemd-helper >/dev/null; then
+        deb-systemd-helper disable safedav.service >/dev/null || true
+    fi
+fi
+
+exit 0

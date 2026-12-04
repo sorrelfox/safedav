@@ -1,0 +1,17 @@
+# Build environment for safedav .deb packages.
+# BASE is the target distribution, so the binary links against its glibc.
+ARG BASE=docker.io/library/debian:trixie
+FROM ${BASE}
+
+ARG RUST_VERSION=1.100.0
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      build-essential cmake curl ca-certificates dpkg-dev lintian \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV RUSTUP_HOME=/opt/rustup PATH=/opt/cargo/bin:$PATH
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+    | CARGO_HOME=/opt/cargo sh -s -- -y --profile minimal \
+        --default-toolchain "${RUST_VERSION}" --no-modify-path \
+ && chmod -R a+rX /opt/rustup /opt/cargo

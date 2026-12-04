@@ -1,0 +1,56 @@
+#!/bin/sh
+set -e
+
+statoverride() {
+    # owner group mode path - only if the admin has not set their own override
+    if ! dpkg-statoverride --list "$4" >/dev/null 2>&1; then
+        dpkg-statoverride --update --add "$1" "$2" "$3" "$4"
+    fi
+}
+
+if [ "$1" = "configure" ]; then
+    if ! getent group safedav >/dev/null; then
+        groupadd --system safedav
+    fi
+    if ! getent passwd safedav >/dev/null; then
+        useradd --system --gid safedav --home-dir /nonexistent --no-create-home \
+            --shell /usr/sbin/nologin --comment "safedav WebDAV server" safedav
+    fi
+
+    # The config holds password hashes: readable by the service, writable by root only.
+    statoverride root safedav 0750 /etc/safedav
+    statoverride root safedav 0640 /etc/safedav/config.toml
+
+    # The share. Existing directories are left exactly as they are.
+    if [ ! -d /var/lib/safedav ]; then
+        install -d -m 0750 -o safedav -g safedav /var/lib/safedav
+    fi
+    if [ ! -d /var/lib/safedav/files ]; then
+        install -d -m 0750 -o safedav -g safedav /var/lib/safedav/files
+    fi
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null || true
+        if [ -n "$2" ] && command -v deb-systemd-invoke >/dev/null; then
+            # Upgrade: restart only if it was running.
+            deb-systemd-invoke try-restart safedav.service || true
+        fi
+    fi
+
+    if [ -z "$2" ]; then
+        cat <<'EOF'
+
+safedav is installed but not started. To set it up:
+  1. TLS: copy fullchain.pem and privkey.pem into /etc/safedav/tls/
+     (or set enabled = false in the [tls] section for plain HTTP)
+  2. Account: run  safedav hash-password  and put the result into the
+     user section of /etc/safedav/config.toml
+  3. Check:  sudo -u safedav safedav check-config
+  4. Start:  sudo systemctl enable --now safedav
+Shared files live in /var/lib/safedav/files.
+Details: /usr/share/doc/safedav/README.md
+EOF
+    fi
+fi
+
+exit 0

@@ -1,0 +1,87 @@
+# safedav configuration: /etc/safedav/config.toml
+# Owner root, group safedav, mode 0640. The server refuses to start if this
+# file is writable by group or others. Unknown keys are rejected.
+# Check it with:  safedav check-config --config /etc/safedav/config.toml
+
+[server]
+# One or more addresses. "[::]:8443" alone listens on IPv6 only;
+# list both to accept IPv4 and IPv6.
+listen = ["0.0.0.0:8443", "[::]:8443"]
+
+# The only directory that is served. Nothing outside it can be reached:
+# not via "..", not via encoded tricks, not via symlinks.
+# Any other directory must also be added as ReadWritePaths= to the systemd unit.
+root = "/var/lib/safedav/files"
+
+realm = "WebDAV"
+
+# Confine the process to `root` with Landlock (Linux >= 5.13). Leave enabled.
+landlock = true
+# Refuse to start when the kernel cannot enforce Landlock.
+require_landlock = false
+
+# Do not show symbolic links in listings.
+hide_symlinks = true
+
+# Log one line per request (client, user, method, path, status, duration).
+access_log = true
+
+# Proxies whose X-Forwarded-For header is believed (needed for correct
+# per-client brute-force protection behind a proxy).
+trusted_proxies = []
+
+[tls]
+# true:  HTTPS (default). Needs cert and key.
+# false: plain HTTP, no certificate needed. Passwords and files then cross the
+#        network UNENCRYPTED: use this only in a trusted local network, or
+#        behind a TLS-terminating reverse proxy on the same host.
+enabled = true
+
+# With the provided systemd unit, put fullchain.pem and privkey.pem into
+# /etc/safedav/tls/ (copies, not symlinks); systemd passes them in and these
+# values stay as they are. Without systemd, use plain paths instead,
+# e.g. "/etc/safedav/tls/fullchain.pem".
+cert = "$CREDENTIALS_DIRECTORY/tls_fullchain.pem"
+key = "$CREDENTIALS_DIRECTORY/tls_privkey.pem"
+
+[limits]
+max_connections = 512
+max_connections_per_ip = 64
+tls_handshake_timeout_secs = 10
+header_read_timeout_secs = 20
+# Connections on which no data moves for this long are closed.
+idle_timeout_secs = 300
+# Largest file that can be uploaded, in bytes. 0 = unlimited.
+max_upload_bytes = 0
+# Largest XML request body (PROPFIND, PROPPATCH, LOCK).
+max_xml_body_bytes = 1048576
+# Concurrent Argon2 password checks (each needs ~46 MiB RAM).
+max_concurrent_hash_checks = 4
+
+[brute_force]
+# A client IP (an IPv6 /64 network) is banned after this many failed logins
+# within ip_window_secs. Banned clients are disconnected before TLS starts.
+max_failures_per_ip = 5
+ip_window_secs = 900
+ip_ban_secs = 3600
+# An account is locked for new password checks after this many failures from
+# any address (protects against distributed guessing). Clients that logged in
+# successfully before keep working. 0 disables.
+max_failures_per_user = 20
+user_window_secs = 900
+user_lock_secs = 900
+# Each failed login is answered only after this delay.
+failure_delay_ms = 1000
+# A successful login is remembered (per user and client address) so the
+# expensive password hash is not recomputed on every request. 0 disables.
+auth_cache_secs = 300
+
+# Accounts. Every account has full access to everything inside `root`.
+# Create a hash with:  safedav hash-password
+[[user]]
+name = "alice"
+password_hash = "$argon2id$v=19$m=47104,t=1,p=1$REPLACE_ME$REPLACE_ME"
+
+# [[user]]
+# name = "bob"
+# password_hash = "$argon2id$..."
